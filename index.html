@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101113">
+<title>Spektra · Röntgen efekti</title>
+<link rel="icon" href="data:,">
+<style>
+@@style.css@@
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+  <div class="brand"><svg viewBox="0 0 44 36" fill="none" aria-hidden="true"><g stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M3 15v6M9 9v18M15 4v28M21 10v16M27 4v28M33 9v18M39 15v6"/></g></svg>Spektra</div>
+  <div class="headtools">
+    <button id="help" class="quiet icon" aria-label="Nasıl kullanılır?" title="Nasıl kullanılır?" data-icon="help"></button>
+    <span class="sep"></span>
+    <button id="openFile" class="border" data-icon="file" title="Fotoğraf veya video aç"><span>Dosya aç</span></button>
+    <input id="file" type="file" accept="image/*,video/*" hidden>
+    <button id="camera" class="primary" data-icon="video"><span>Kamerayı aç</span></button>
+  </div>
+</header>
+<main>
+  <div id="stage">
+    <canvas id="view" aria-label="Etkileşimli kamera görüntüsü. Sürükleyerek bir tarama alanı çiz." tabindex="0"></canvas>
+    <div class="label" id="source"><span class="dot"></span><span id="sourceName">ÖRNEK GÖRÜNTÜ</span></div>
+    <div id="topright">
+      <button data-icon="demo" class="glass icon" id="demo" aria-label="Örneğe dön" title="Örneğe dön" hidden></button>
+      <button data-icon="switch" class="glass icon" id="switchCam" aria-label="Ön veya arka kamera" title="Kamerayı değiştir" hidden></button>
+      <button data-icon="mirror" class="glass icon" id="mirror" aria-label="Aynala" title="Görüntüyü aynala" aria-pressed="false"></button>
+      <button data-icon="full" class="glass icon" id="full" aria-label="Tam ekran" title="Tam ekran"></button>
+    </div>
+    <div id="loader" class="glass" aria-live="polite" hidden><span class="spinner"></span><span id="waitText"></span></div>
+    <div id="liveCount" class="glass">
+      <span data-icon="face"><span id="faceCount">1 yüz</span></span>
+      <i></i>
+      <span data-icon="hand"><span id="handCount">1 el</span></span>
+    </div>
+    <div id="recordTimer" class="glass" hidden><span class="dot"></span><span id="clock">00:00</span></div>
+    <div id="player" class="glass" hidden>
+      <button class="icon" id="pause" data-icon="pause" title="Oynat / duraklat" aria-label="Oynat / duraklat"></button>
+      <input type="range" min="0" max="1000" value="0" id="seek" aria-label="Video konumu">
+    </div>
+    <div id="note" role="status" hidden></div>
+  </div>
+  <div class="dock">
+    <div class="modes" role="group" aria-label="Efekt">
+      <button data-mode="xray" data-icon="scan" aria-pressed="true">Röntgen</button>
+      <button data-mode="mesh" data-icon="mesh" aria-pressed="false">Ağ</button>
+      <button data-mode="off" data-icon="original" aria-pressed="false">Orijinal</button>
+    </div>
+    <div class="edittools">
+      <button id="scan" data-icon="auto" aria-pressed="false" title="Hareketli tarama (S)"><span>Tara</span></button>
+      <button id="all" class="icon" data-icon="expand" aria-pressed="false" aria-label="Tüm görüntüye uygula" title="Tüm görüntüye uygula (A)"></button>
+      <span class="sep"></span>
+      <button id="undo" data-icon="undo" title="Geri al (Ctrl + Z)" aria-label="Geri al" class="icon"></button>
+      <button id="clear" data-icon="bin" title="Alanları temizle" aria-label="Alanları temizle" class="icon"></button>
+      <button id="reset" data-icon="reset" title="Başlangıç düzenine dön (R)" aria-label="Başlangıç düzenine dön" class="icon"></button>
+      <button id="tune" data-icon="settings" title="Efekt ayarları" aria-label="Efekt ayarları" class="icon" aria-expanded="false"></button>
+    </div>
+    <div class="capture">
+      <button id="photo" class="border icon" data-icon="photo" title="Fotoğraf indir (P)" aria-label="Fotoğraf indir"></button>
+      <button id="record" class="border" title="Sessiz video kaydı başlat (V)"><i class="recDot"></i><span>Kayıt</span></button>
+    </div>
+    <section id="panel" hidden>
+      <div class="panelTitle">Efekt ayarları<button class="icon" id="closePanel" data-icon="close" aria-label="Ayarları kapat"></button></div>
+      <label for="strength">Parlaklık <output id="amount">%100</output></label>
+      <input id="strength" type="range" min="20" max="150" value="100">
+      <label>Takip işaretleri <input type="checkbox" id="guides" checked></label>
+      <label>Alan bilgileri <input type="checkbox" id="hud" checked></label>
+    </section>
+  </div>
+</main>
+<footer><span data-icon="drag" id="tip">Sürükleyerek alan çiz. Taşımak için içinden, boyutlandırmak için köşesinden tut.</span>
+<span id="privacy" data-icon="lock">Cihazda işlenir</span></footer>
+</div>
+<dialog id="info">
+  <div class="panelTitle">Spektra nasıl çalışır?<button class="icon" data-icon="close" id="closeHelp" aria-label="Kapat"></button></div>
+  <p>Örnek fotoğraf üzerinde dene veya <b>Kamerayı aç</b>. <b>Dosya aç</b> ile fotoğraf ve video da kullanabilirsin. Yüzünü ve avucunu iyi ışıkta kameraya göster.</p>
+  <ul>
+    <li>Boş bir noktadan sürükleyerek en fazla 12 alan çiz. İçinden tutup taşı, köşesinden tutup boyutlandır. Çift tıklayarak veya çift dokunarak bir alanı sil.</li>
+    <li><b>Tara</b> hareketli bir bant oluşturur. Yanındaki dört köşe simgesi efekti tüm görüntüye uygular. Aynı düğmeye tekrar basınca çizdiğin alanlara dönersin.</li>
+    <li>Fotoğraf düğmesi PNG indirir. <b>Kayıt</b> düğmesini ikinci kez tıkladığında video sessiz olarak kaydedilir. Mikrofon kullanılmaz.</li>
+  </ul>
+  <p>Görüntüler tarayıcıda işlenir. Kemikler, yüz ve el konumlarına göre çizilen bir simülasyondur. Bu uygulama tıbbi görüntü üretmez.</p>
+  <details><summary>Klavye kısayolları</summary><p>1 / 2 / 3 · Röntgen / Ağ / Orijinal<br>S · Tara &nbsp; A · Tüm alan &nbsp; R · Sıfırla<br>Ctrl + Z · Geri al &nbsp; Delete · Alanı sil<br>P · Fotoğraf &nbsp; V · Video &nbsp; F · Tam ekran</p></details>
+  <details><summary>Kaynaklar ve lisanslar</summary><p>MediaPipe Tasks Vision 0.10.22-rc.20250304, Face Landmarker ve Hand Landmarker · Google. Kafatası modeli · Blender Studio, Dan Ulrich, Paul Kotelevets, Tonatiuh de San Julián ve Julien Kaspar, CC0, sadeleştirilmiş 3B geometri. Örnek portre yapay zekâ ile oluşturuldu.</p><pre id="licenses"></pre></details>
+</dialog>
+<video hidden id="video" muted playsinline></video>
+<script>
+'use strict';
+@@icons.js@@
+@@tracker.js@@
+@@render.js@@
+@@main.js@@
+</script>
+<!-- Kaynak kod burada bitiyor. Gömülü modeller, örnek ve lisanslar aşağıda. -->
+<script type="application/json" id="example">@@assets/example.json@@</script>
+<script type="text/plain" id="portrait">@@demo.jpg@@</script>
+<script type="text/plain" id="license-text">
+https://commons.wikimedia.org/wiki/File:Skull_-_Realistic_by_Paul_Kotelevets,_Tonatiuh_de_San_Julián_(CC0).stl
+https://creativecommons.org/publicdomain/zero/1.0/
+https://www.npmjs.com/package/@mediapipe/tasks-vision/v/0.10.22-rc.20250304
+https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task
+https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task
+@@assets/LICENSE.txt@@
+@@fonts/inter-OFL.txt@@
+@@fonts/dm-mono-OFL.txt@@
+@@fonts/space-grotesk-OFL.txt@@
+</script>
+@@ASSETS@@
+</body>
+</html>
